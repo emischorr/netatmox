@@ -4,7 +4,7 @@ defmodule Netatmox.MixProject do
   def project do
     [
       app: :netatmox,
-      version: "0.1.1",
+      version: "0.1.2",
       name: "netatmox",
       description: "A wrapper for the Netatmo Weather Station API",
       elixir: "~> 1.15",
@@ -13,7 +13,8 @@ defmodule Netatmox.MixProject do
       package: package(),
       source_url: "https://github.com/emischorr/netatmox",
       docs: [
-        main: "Netatmox", # The main page in the docs
+        # The main page in the docs
+        main: "Netatmox",
         # logo: "path/to/logo.png",
         extras: ["README.md"]
       ]

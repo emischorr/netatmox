@@ -3,15 +3,8 @@ defmodule Netatmox.Api do
   Get an initial access_token with https://github.com/tvecera/netatmo-auth-cli or from netatmo dev portal after login
   """
 
-  use Tesla
-  # TODO: check why netatmo certificate is not accepted
-  adapter Tesla.Adapter.Mint, transport_opts: [verify: :verify_none]
-
   alias Netatmox.Endpoints
   alias Netatmox.Scopes
-
-  plug Tesla.Middleware.DecodeJson
-  plug Tesla.Middleware.FormUrlencoded
 
   @authorization_code_grant_type "authorization_code"
   @refresh_token_grant_type "refresh_token"
@@ -26,7 +19,7 @@ defmodule Netatmox.Api do
       "scope" => Scopes.read_station()
     }
 
-    case post(Endpoints.auth(), body) do
+    case Tesla.post(client(), Endpoints.auth(), body) do
       {:ok, %Tesla.Env{:body => body}} when is_map(body) -> {:ok, body, state}
       error -> {:error, error}
     end
@@ -42,7 +35,7 @@ defmodule Netatmox.Api do
       "scope" => Scopes.read_station()
     }
 
-    case post(Endpoints.token(), body) do
+    case Tesla.post(client(), Endpoints.token(), body) do
       {:ok, %Tesla.Env{:body => body}} when is_map(body) -> {:ok, body}
       error -> {:error, error}
     end
@@ -56,19 +49,30 @@ defmodule Netatmox.Api do
       "refresh_token" => refresh_token
     }
 
-    case post(Endpoints.token(), body) do
+    case Tesla.post(client(), Endpoints.token(), body) do
       {:ok, %Tesla.Env{status: 200, body: body}} -> {:ok, body}
       error -> {:error, error}
     end
   end
 
   def station_data(access_token) do
-    case get(Endpoints.station_data(), headers: [{"Authorization", "Bearer #{access_token}"}]) do
+    case Tesla.get(client(), Endpoints.station_data(), headers: [{"Authorization", "Bearer #{access_token}"}]) do
       {:ok, %Tesla.Env{status: 200, body: body}} -> {:ok, body}
       error -> {:error, error}
     end
   end
 
+  defp client do
+    middleware = [
+      Tesla.Middleware.DecodeJson,
+      Tesla.Middleware.FormUrlencoded
+    ]
+
+    # TODO: check why netatmo certificate is not accepted
+    adapter = {Tesla.Adapter.Mint, transport_opts: [verify: :verify_none]}
+
+    Tesla.client(middleware, adapter)
+  end
 
   defp random_string(length) do
     :crypto.strong_rand_bytes(length) |> Base.url_encode64 |> binary_part(0, length)
